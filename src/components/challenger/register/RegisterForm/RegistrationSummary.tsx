@@ -94,7 +94,7 @@ export const RegistrationSummary = ({
                 <div className="space-y-2">
                   <div className="flex items-center gap-1">
                     <CheckCircle2 className="h-4 w-4 text-green-500" />
-                    <p className="text-sm font-medium">Artiste</p>
+                    <p className="text-sm font-medium">Sportif</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 mt-2">
@@ -201,7 +201,7 @@ export const RegistrationSummary = ({
               {meCompetition?.is_cameraman && (
                 <div className="flex items-center gap-1">
                   <CheckCircle2 className="h-4 w-4 text-green-500" />
-                  <p className="text-sm">Jury</p>
+                  <p className="text-sm">Caméraman</p>
                 </div>
               )}
 

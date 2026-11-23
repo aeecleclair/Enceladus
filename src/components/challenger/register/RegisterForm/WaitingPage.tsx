@@ -252,7 +252,7 @@ export const WaitingPage = () => {
         <Card className="p-6 bg-red-700 text-white border-red-800 shadow-md shadow-red-500/50">
           <CardTitle>En attente de validation</CardTitle>
           <CardDescription className="text-white">
-            Ton inscription est en cours de validation par ton BDA.
+            Ton inscription est en cours de validation par ton BDS.
           </CardDescription>
         </Card>
 

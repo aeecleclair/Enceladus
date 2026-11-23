@@ -86,7 +86,7 @@ export const SummaryCard = ({ form }: SummaryCardProps) => {
                   <div className="space-y-2">
                     <div className="flex items-center gap-1">
                       <CheckCircle2 className="h-4 w-4 text-green-500" />
-                      <p className="text-sm font-medium">Artiste</p>
+                      <p className="text-sm font-medium">Sportif</p>
                     </div>
 
                     {/* Athlete-specific details */}
@@ -117,7 +117,7 @@ export const SummaryCard = ({ form }: SummaryCardProps) => {
                 {formValues.is_cameraman && (
                   <div className="flex items-center gap-1">
                     <CheckCircle2 className="h-4 w-4 text-green-500" />
-                    <p className="text-sm">Jury</p>
+                    <p className="text-sm">Caméraman</p>
                   </div>
                 )}
 
