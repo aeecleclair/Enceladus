@@ -55,7 +55,7 @@ export const InformationCard = ({ form }: InformationCardProps) => {
               </div>
             </RadioGroup>
           )}
-        /> 
+        />
 
         <div>
           <StyledFormField

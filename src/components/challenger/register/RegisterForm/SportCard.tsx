@@ -83,9 +83,7 @@ export const SportCard = ({ form, sports }: SportCardProps) => {
 
   return (
     <CardTemplate>
-      <h2 className="text-xl font-semibold">
-        Ta participation au Challenge :
-      </h2>
+      <h2 className="text-xl font-semibold">Ta participation au Challenge :</h2>
       <StyledFormField
         form={form}
         label="Sport"
