@@ -75,7 +75,7 @@ export const EditVariantDialog = ({
     { value: "pompom", label: "Pompom" },
     { value: "fanfare", label: "Fanfare" },
     { value: "cameraman", label: "Cameraman" },
-    { value: "athlete", label: "Artiste" },
+    { value: "athlete", label: "Athlète" },
     { value: "volunteer", label: "Bénévole" },
   ];
 

@@ -118,7 +118,7 @@ export const EditCompetitionUserDialog = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="is_athlete" className="font-normal">
-                  Artiste
+                  Athlète
                 </Label>
                 <Switch
                   id="is_athlete"

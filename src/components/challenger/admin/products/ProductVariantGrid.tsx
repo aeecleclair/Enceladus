@@ -41,7 +41,7 @@ export const ProductVariantGrid = ({
       pompom: "Pompom",
       fanfare: "Fanfare",
       cameraman: "Cameraman",
-      athlete: "Artiste",
+      athlete: "Athlète",
     };
     return types[publicType] || publicType;
   };

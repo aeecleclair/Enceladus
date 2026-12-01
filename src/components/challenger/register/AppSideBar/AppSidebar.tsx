@@ -37,7 +37,7 @@ export function AppSidebar({
               <a href="#">
                 <Logo />
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">ICares</span>
+                  <span className="truncate font-medium">Challenge</span>
                   <span className="truncate text-xs">Inscription</span>
                 </div>
               </a>
@@ -59,7 +59,7 @@ export function AppSidebar({
             ))}
             <TimelineItemLabel>Confirmation</TimelineItemLabel>
             <TimelineStep
-              label="Validation du BDA"
+              label="Validation du BDS"
               description={
                 state.stepDone > numberOfItem ? "Terminé" : "En cours"
               }

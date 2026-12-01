@@ -389,7 +389,7 @@ export function ParticipantDataTable({
             {types.map((type, index) => {
               let badgeClass = "";
               switch (type) {
-                case "Artiste":
+                case "Athlète":
                   badgeClass = "bg-blue-100 text-blue-800 hover:bg-blue-200";
                   break;
                 case "Pompom":
@@ -440,7 +440,7 @@ export function ParticipantDataTable({
       cell: ({ row }) => {
         const participantType = row.getValue("participantType") as string;
         const types = participantType.split(", ");
-        if (!types.includes("Artiste")) {
+        if (!types.includes("Athlète")) {
           return <div className="text-center text-muted-foreground">-</div>;
         }
         return (

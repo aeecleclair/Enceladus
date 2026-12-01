@@ -54,7 +54,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton size="lg" onClick={handleLogoClick}>
               <Logo />
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">ICares</span>
+                <span className="truncate font-medium">Challenge</span>
                 <span className="truncate text-xs">Administration</span>
               </div>
             </SidebarMenuButton>
@@ -100,7 +100,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         variant="secondary"
                         className="text-[10px] px-1.5 py-0.5 font-medium normal-case tracking-normal bg-foreground text-background border-transparent"
                       >
-                        BDA
+                        BDS
                       </Badge>
                     )}
                   </SidebarGroupLabel>

@@ -59,7 +59,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <button onClick={handleLogoClick} className="w-full">
                 <Logo />
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">ICares</span>
+                  <span className="truncate font-medium">Challenge</span>
                   {edition ? (
                     <span className="truncate text-xs">
                       Edition {edition.year}
