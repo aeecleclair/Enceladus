@@ -49,7 +49,7 @@ export const ProductVariantStatsGrid = ({
       pompom: "Pompom",
       fanfare: "Fanfare",
       cameraman: "Cameraman",
-      athlete: "Artiste",
+      athlete: "Athlète",
     };
     return types[publicType] || publicType;
   };

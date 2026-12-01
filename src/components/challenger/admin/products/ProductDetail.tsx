@@ -101,7 +101,7 @@ const ProductDetail = ({
       case "cameraman":
         return "Cameraman";
       case "athlete":
-        return "Artiste";
+        return "Athlète";
       default:
         return publicType;
     }

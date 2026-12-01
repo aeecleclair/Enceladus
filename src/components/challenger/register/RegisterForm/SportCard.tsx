@@ -1,4 +1,5 @@
 import { StyledFormField } from "../../../common/StyledFormField";
+import { DocumentDialog } from "../../custom/DocumentDialog";
 import { CardTemplate } from "./CardTemplate";
 
 import {
@@ -15,6 +16,7 @@ import { useEffect, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +24,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -41,6 +44,7 @@ export const SportCard = ({ form, sports }: SportCardProps) => {
   const { user: me } = useMeUser();
 
   const [teamName, setTeamName] = useState("");
+  const [open, setIsOpen] = useState(false);
 
   const { data } = useDocument(me?.id ?? null);
 
@@ -79,9 +83,7 @@ export const SportCard = ({ form, sports }: SportCardProps) => {
 
   return (
     <CardTemplate>
-      <h2 className="text-xl font-semibold">
-        Ta participation aux ICares 2026 :
-      </h2>
+      <h2 className="text-xl font-semibold">Ta participation au Challenge :</h2>
       <StyledFormField
         form={form}
         label="Sport"
@@ -169,7 +171,6 @@ export const SportCard = ({ form, sports }: SportCardProps) => {
               </DialogContent>
             </Dialog>
           </div>
-          {/* TODO: Uncomment after Icares 
           {form.watch("sport.team_id") && (
             <StyledFormField
               form={form}
@@ -186,11 +187,10 @@ export const SportCard = ({ form, sports }: SportCardProps) => {
                 </div>
               )}
             />
-          )} */}
+          )}
         </div>
       )}
 
-      {/* TODO: Uncomment after Icares
       <div className="flex flex-col gap-4 lg:flex-row w-2/3">
         <StyledFormField
           form={form}
@@ -242,7 +242,7 @@ export const SportCard = ({ form, sports }: SportCardProps) => {
             </div>
           )}
         />
-      </div> */}
+      </div>
     </CardTemplate>
   );
 };

@@ -160,7 +160,7 @@ export const ValidatedPage = ({ userMePurchases }: ValidatedPageProps) => {
             Inscription validée
           </CardTitle>
           <CardDescription className="text-white">
-            Félicitations ! Ton inscription a été validée par ton BDA. Tu
+            Félicitations ! Ton inscription a été validée par ton BDS. Tu
             recevras bientôt plus d&apos;informations par e-mail concernant la
             compétition.
           </CardDescription>
