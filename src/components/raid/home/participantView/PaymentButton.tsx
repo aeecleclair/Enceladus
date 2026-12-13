@@ -5,6 +5,7 @@ import { usePaymentUrl } from "@/hooks/raid/usePaymentUrl";
 import { usePrice } from "@/hooks/raid/usePrice";
 import { getSituationLabel } from "@/lib/raid/teamUtils";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 
 export const PaymentButton = () => {
+  const t = useTranslations("raid.participant.payment");
   const { me } = useMeParticipant();
   const { price } = usePrice();
   const { paymentUrl, isLoading, refetchUrl } = usePaymentUrl();
@@ -27,6 +29,7 @@ export const PaymentButton = () => {
   if (!isLoading && !!paymentUrl) {
     router.push(paymentUrl.url);
   }
+  if (me?.status === "cancelled") return null;
   const mustPayRegistering = !me?.payment;
   const isStudent =
     ["centrale", "otherschool"].includes(
@@ -38,6 +41,11 @@ export const PaymentButton = () => {
     ) &&
     me?.student_card?.id !== undefined &&
     me?.student_card?.validation !== "accepted";
+  const hasScholarship =
+    !!me?.has_scholarship &&
+    me?.school_authorization?.validation === "accepted";
+  const hasReducedPrice =
+    !!hasScholarship || isStudent || isNotValidatedStudent;
   const mustPayTShirt =
     me?.t_shirt_size && !me?.t_shirt_payment && me?.t_shirt_size !== "None";
 
@@ -47,18 +55,13 @@ export const PaymentButton = () => {
         isOpened={isStudentWarningOpened}
         setIsOpened={setIsStudentWarningOpened}
         isLoading={isLoading}
-        title="Payer l'inscription"
+        title={t("studentWarningTitle")}
         description={
           <>
             <div className="mt-6 mb-2 font-semibold">
-              Votre carte étudiante n&apos;est pas encore validée !
+              {t("studentWarningTitle")}
             </div>
-            <p>
-              Votre carte étudiante n&apos;est pas encore validée, si vous
-              procédez au paiement maintenant, vous payerez le tarif étudiant.
-              Cependant, si votre carte est finalement refusée, il vous faudra
-              repayer la différence entre le tarif étudiant et le tarif externe.
-            </p>
+            <p>{t("studentWarningDescription")}</p>
           </>
         }
         customButton={
@@ -69,32 +72,36 @@ export const PaymentButton = () => {
               setIsOpened(true);
               setIsStudentWarningOpened(false);
             }}
-          />
+          >
+            {t("pay")}
+          </Button>
         }
       />
       <WarningDialog
         isOpened={isOpened}
         setIsOpened={setIsOpened}
         isLoading={isLoading}
-        title="Payer l'inscription"
+        title={t("title")}
         description={
           <div>
-            <div className="my-2 font-semibold">Récapitulatif</div>
+            <div className="my-2 font-semibold">{t("summary")}</div>
             <div className="space-y-2">
               {mustPayRegistering && (
                 <div className="flex justify-between">
-                  <span>Participation</span>
+                  <span>{t("participation")}</span>
                   <span>
-                    {((isStudent || isNotValidatedStudent
-                      ? price?.student_price
-                      : price?.external_price) ?? 0) / 100}{" "}
+                    {((hasScholarship
+                      ? price?.scholarship_price
+                      : isStudent || isNotValidatedStudent
+                        ? price?.student_price
+                        : price?.external_price) ?? 0) / 100}{" "}
                     €
                   </span>
                 </div>
               )}
               {mustPayTShirt && (
                 <div className="flex justify-between">
-                  <span>T-Shirt taille {me.t_shirt_size}</span>
+                  <span>{t("tshirt", { size: me.t_shirt_size ?? "" })}</span>
                   <span>{(price?.t_shirt_price ?? 0) / 100} €</span>
                 </div>
               )}
@@ -102,11 +109,13 @@ export const PaymentButton = () => {
                 <>
                   <Separator />
                   <div className="flex justify-between">
-                    <span>Total</span>
+                    <span>{t("total")}</span>
                     <span>
-                      {(((isStudent || isNotValidatedStudent
-                        ? price?.student_price
-                        : price?.external_price) ?? 0) +
+                      {(((hasScholarship
+                        ? price?.scholarship_price
+                        : isStudent || isNotValidatedStudent
+                          ? price?.student_price
+                          : price?.external_price) ?? 0) +
                         (price?.t_shirt_price ?? 0)) /
                         100}{" "}
                       €
@@ -115,16 +124,15 @@ export const PaymentButton = () => {
                 </>
               )}
             </div>
+            {mustPayRegistering && hasReducedPrice && (
+              <div className="mt-4 text-sm text-muted-foreground">
+                {t("priceReductionNotice")}
+              </div>
+            )}
             <div className="mt-6 mb-2 font-semibold">
-              Information sur le prestataire de paiement
+              {t("paymentProviderInfo")}
             </div>
-            <p>
-              Vous allez être redirigé vers HelloAsso pour procéder au paiement
-              de votre inscription. Ce service ne prend aucun frais sur les
-              paiements, il se repose uniquement sur les dons. Par défaut,
-              HelloAsso vous propose de faire un don. Si vous choississez de le
-              faire, seul HelloAsso en bénéficiera.
-            </p>
+            <p>{t("helloAssoDescription")}</p>
           </div>
         }
         customButton={
@@ -133,7 +141,7 @@ export const PaymentButton = () => {
       />
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger>
+          <TooltipTrigger asChild>
             <Button
               className="col-span-4 ml-auto w-25"
               disabled={!mustPayRegistering}
@@ -146,12 +154,12 @@ export const PaymentButton = () => {
                 }
               }}
             >
-              Payer
+              {t("pay")}
             </Button>
           </TooltipTrigger>
           {!mustPayRegistering && (
             <TooltipContent>
-              <p>Votre dossier est totalement validé !</p>
+              <p>{t("fullyValidated")}</p>
             </TooltipContent>
           )}
         </Tooltip>

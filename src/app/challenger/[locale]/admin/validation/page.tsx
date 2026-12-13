@@ -27,7 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const Dashboard = () => {
   const router = useRouter();
-  const { sportSchools } = useSportSchools();
+  const { activeSportSchools: sportSchools } = useSportSchools();
   const { sports } = useSports();
   const { user: currentUser } = useMeUser();
   const { isChallengerAdmin } = useHasChallengerPermission();

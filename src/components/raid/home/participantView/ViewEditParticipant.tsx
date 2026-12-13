@@ -6,11 +6,13 @@ import {
 import { ParticipantInfo } from "@/components/raid/custom/ParticipantInfo";
 import { useMeParticipant } from "@/hooks/raid/useMeParticipant";
 import { useMeTeam } from "@/hooks/raid/useMeTeam";
+import { isValidPhone } from "@/lib/phone";
 import { getLabelFromValue, situations } from "@/lib/raid/comboboxValues";
 import { getSituationLabel, getSituationTitle } from "@/lib/raid/teamUtils";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ReloadIcon } from "@radix-ui/react-icons";
+import { useTranslations } from "next-intl";
 import { FormProvider, useForm } from "react-hook-form";
 import { HiCheck } from "react-icons/hi";
 import { z } from "zod";
@@ -18,6 +20,8 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
+
+import { LockKeyhole } from "lucide-react";
 
 interface ViewEditParticipantProps {
   participant: RaidParticipant;
@@ -31,8 +35,14 @@ export const ViewEditParticipant = ({
   setIsEdit,
 }: ViewEditParticipantProps) => {
   const { toast } = useToast();
-  const { updateParticipant, isUpdateLoading } = useMeParticipant();
+  const { me, updateParticipant, isUpdateLoading } = useMeParticipant();
   const { refetchTeam } = useMeTeam();
+  const t = useTranslations("raid.team.participantView");
+  const isOwnFile = participant.user_id === me?.user_id;
+  const isStudentSituation =
+    !participant.situation ||
+    ["centrale", "otherSchool"].includes(participant.situation);
+
   const formSchema = z
     .object({
       address: z
@@ -47,7 +57,7 @@ export const ViewEditParticipant = ({
           (value) => {
             return ["xs", "s", "m", "l", "xl"].includes(value);
           },
-          { message: "Veuillez renseigner une taille de vélo valide" },
+          { message: t("bikeSizeError") },
         )
         .optional(),
       tShirtSize: z
@@ -104,10 +114,20 @@ export const ViewEditParticipant = ({
           type: z.literal("parentAuthorization"),
         })
         .partial(),
+      schoolAuthorization: z
+        .object({
+          name: z.string(),
+          id: z.uuid(),
+          updated: z.boolean(),
+          type: z.literal("schoolAuthorization"),
+        })
+        .partial(),
+      hasScholarship: z.boolean().optional(),
       securityFile: z
         .object({
+          consent_given: z.boolean().optional(),
           allergy: z.string().optional(),
-          asthma: z.boolean(),
+          asthma: z.boolean().optional(),
           intensive_care_unit: z.boolean().optional(),
           intensive_care_unit_when: z.string().optional(),
           ongoing_treatment: z.string().optional(),
@@ -119,20 +139,19 @@ export const ViewEditParticipant = ({
           id: z.uuid(),
           updated: z.boolean(),
           emergency_person_name: z.string().min(1, {
-            message: "Veuillez renseigner le nom de la personne à contacter",
+            message: t("emergencyLastNameError"),
           }),
           emergency_person_firstname: z.string().min(1, {
-            message: "Veuillez renseigner le prénom de la personne à contacter",
+            message: t("emergencyFirstNameError"),
           }),
           emergency_person_phone: z
             .string({
-              error: "Veuillez renseigner un numéro de téléphone",
+              error: t("phoneError"),
             })
-            .min(10, {
-              message: "Veuillez renseigner un numéro de téléphone valide",
-            })
-            .max(14, {
-              message: "Veuillez renseigner un numéro de téléphone valide",
+            // PhoneCustomInput stores E.164; isValidPhone accepts E.164 and
+            // legacy digits-only values alike.
+            .refine(isValidPhone, {
+              message: t("phoneInvalidError"),
             }),
           validation: z.enum(["pending", "accepted", "refused", "temporary"]),
         })
@@ -142,7 +161,7 @@ export const ViewEditParticipant = ({
     .refine(
       (data) => !(data.tShirtSize === "no" && participant.t_shirt_payment),
       {
-        message: "Vous avez déjà payer pour un t-shirt, veuillez choisir un",
+        message: t("tshirtAlreadyPaidError"),
         path: ["tShirtSize"],
       },
     );
@@ -161,7 +180,8 @@ export const ViewEditParticipant = ({
           : undefined,
       otherSchool:
         getSituationLabel(participant.situation ?? undefined) === "otherschool"
-          ? getSituationTitle(participant.situation ?? undefined)
+          ? (participant.other_school ??
+            getSituationTitle(participant.situation ?? undefined))
           : undefined,
       company:
         getSituationLabel(participant.situation ?? undefined) ===
@@ -194,11 +214,18 @@ export const ViewEditParticipant = ({
         id: participant.parent_authorization?.id ?? undefined,
         type: "parentAuthorization",
       },
+      schoolAuthorization: {
+        name: participant.school_authorization?.name ?? undefined,
+        id: participant.school_authorization?.id ?? undefined,
+        type: "schoolAuthorization",
+      },
+      hasScholarship: participant.has_scholarship,
       securityFile: {
+        consent_given: participant?.security_file?.consent_given ?? undefined,
         allergy: participant?.security_file?.allergy ?? undefined,
-        asthma: participant?.security_file?.asthma ?? false,
+        asthma: participant?.security_file?.asthma ?? undefined,
         intensive_care_unit:
-          participant?.security_file?.intensive_care_unit ?? false,
+          participant?.security_file?.intensive_care_unit ?? undefined,
         intensive_care_unit_when:
           participant?.security_file?.intensive_care_unit_when ?? undefined,
         ongoing_treatment:
@@ -234,6 +261,7 @@ export const ViewEditParticipant = ({
       values.studentCard,
       values.raidRules,
       values.parentAuthorization,
+      values.schoolAuthorization,
     ].filter((doc) => doc.updated);
 
     const { situation, other_school, company } = switchSituation(values);
@@ -249,6 +277,11 @@ export const ViewEditParticipant = ({
       address: values.address ?? null,
       diet: values.diet ?? null,
       attestation_on_honour: values.attestationHonour,
+      // Scholarship is restricted to students: never send the flag for a
+      // non-student situation (backend enforces the same rule).
+      has_scholarship:
+        (values.hasScholarship ?? false) &&
+        (situation === "centrale" || situation === "otherSchool"),
     };
     for (const doc of documentToUpdate) {
       switch (doc.type) {
@@ -267,13 +300,16 @@ export const ViewEditParticipant = ({
         case "parentAuthorization":
           updatedParticipant.parent_authorization_id = doc.id;
           break;
+        case "schoolAuthorization":
+          updatedParticipant.school_authorization_id = doc.id;
+          break;
       }
     }
 
     updateParticipant(updatedParticipant, participant.user_id, () => {
       toast({
-        title: "Profil mis à jour",
-        description: "Vos informations ont été mises à jour avec succès",
+        title: t("profileUpdated"),
+        description: t("profileUpdatedDescription"),
       });
       refetchTeam();
       setIsEdit(!isEdit);
@@ -288,7 +324,7 @@ export const ViewEditParticipant = ({
             : undefined,
         otherSchool:
           getSituationLabel(values.situation ?? undefined) === "otherschool"
-            ? getSituationTitle(values.situation ?? undefined)
+            ? values.otherSchool
             : undefined,
         company:
           getSituationLabel(values.situation ?? undefined) ===
@@ -321,11 +357,18 @@ export const ViewEditParticipant = ({
           id: values.parentAuthorization?.id ?? undefined,
           type: "parentAuthorization",
         },
+        schoolAuthorization: {
+          name: values.schoolAuthorization?.name ?? undefined,
+          id: values.schoolAuthorization?.id ?? undefined,
+          type: "schoolAuthorization",
+        },
+        hasScholarship: values.hasScholarship,
         securityFile: {
+          consent_given: values?.securityFile?.consent_given ?? undefined,
           allergy: values?.securityFile?.allergy ?? undefined,
-          asthma: values?.securityFile?.asthma ?? false,
+          asthma: values?.securityFile?.asthma ?? undefined,
           intensive_care_unit:
-            values?.securityFile?.intensive_care_unit ?? false,
+            values?.securityFile?.intensive_care_unit ?? undefined,
           intensive_care_unit_when:
             values?.securityFile?.intensive_care_unit_when ?? undefined,
           ongoing_treatment:
@@ -359,7 +402,7 @@ export const ViewEditParticipant = ({
       case "otherschool":
         return {
           situation: "otherSchool",
-          other_school: values.otherSchool ?? null,
+          other_school: values.otherSchool?.trim() || null,
           company: null,
         };
       case "corporatepartner":
@@ -377,26 +420,31 @@ export const ViewEditParticipant = ({
 
   function getSituation() {
     const situation = getSituationLabel(participant.situation ?? undefined);
-    let title: string | null = getSituationTitle(
-      participant.situation ?? undefined,
-    );
+    let title: string | null =
+      situation === "otherschool"
+        ? (participant.other_school ??
+          getSituationTitle(participant.situation ?? undefined))
+        : situation === "corporatepartner"
+          ? (participant.company ??
+            getSituationTitle(participant.situation ?? undefined))
+          : getSituationTitle(participant.situation ?? undefined);
     if (title === "undefined") {
       title = null;
     }
     return (
       <>
         <ParticipantInfo
-          label="Situation"
+          label={t("situation")}
           value={getLabelFromValue(situations, situation)}
         />
         {situation === "otherschool" && (
-          <ParticipantInfo label="Nom de l'école" value={title} />
+          <ParticipantInfo label={t("schoolName")} value={title} />
         )}
         {situation === "corporatepartner" && (
-          <ParticipantInfo label="Nom de l'entreprise" value={title} />
+          <ParticipantInfo label={t("companyName")} value={title} />
         )}
         {situation === "other" && (
-          <ParticipantInfo label="Autre situation" value={title} />
+          <ParticipantInfo label={t("otherSituation")} value={title} />
         )}
       </>
     );
@@ -406,7 +454,7 @@ export const ViewEditParticipant = ({
     return (
       <>
         <ParticipantField
-          label="Situation"
+          label={t("situation")}
           id="situation"
           form={form}
           type={ValueTypes.SITUATION}
@@ -416,7 +464,7 @@ export const ViewEditParticipant = ({
           // eslint-disable-next-line react-hooks/incompatible-library
           form.watch("situation") === "otherschool" && (
             <ParticipantField
-              label="Nom de l'école"
+              label={t("schoolName")}
               id="otherSchool"
               form={form}
               type={ValueTypes.STRING}
@@ -426,7 +474,7 @@ export const ViewEditParticipant = ({
         }
         {form.watch("situation") === "corporatepartner" && (
           <ParticipantField
-            label="Nom de l'entreprise"
+            label={t("companyName")}
             id="company"
             form={form}
             type={ValueTypes.STRING}
@@ -435,7 +483,7 @@ export const ViewEditParticipant = ({
         )}
         {form.watch("situation") === "other" && (
           <ParticipantField
-            label="Autre situation"
+            label={t("otherSituation")}
             id="other"
             form={form}
             type={ValueTypes.STRING}
@@ -455,30 +503,36 @@ export const ViewEditParticipant = ({
             isEdit ? "" : "space-y-4"
           }`}
         >
+          {!isOwnFile && (
+            <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-muted/30 p-3 text-sm text-muted-foreground">
+              <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{t("teammateSecurityFileNote")}</span>
+            </div>
+          )}
           {isEdit ? (
             <>
               <ParticipantField
-                label="Adresse"
+                label={t("address")}
                 id="address"
                 form={form}
                 type={ValueTypes.STRING}
               />
               <ParticipantField
-                label="Taille de vélo"
+                label={t("bikeSize")}
                 placeholder="Taille"
                 id="bikeSize"
                 form={form}
                 type={ValueTypes.BIKESIZE}
               />
               <ParticipantField
-                label="Taille de t-shirt"
+                label={t("tShirtSize")}
                 id="tShirtSize"
                 placeholder="Taille"
                 form={form}
                 type={ValueTypes.TSHIRTSIZE}
               />
               <ParticipantField
-                label="Régime alimentaire"
+                label={t("diet")}
                 id="diet"
                 form={form}
                 type={ValueTypes.STRING}
@@ -488,7 +542,7 @@ export const ViewEditParticipant = ({
                 form.watch("situation") ?? "",
               ) && (
                 <ParticipantField
-                  label="Carte étudiante"
+                  label={t("studentCard")}
                   id="studentCard"
                   form={form}
                   type={ValueTypes.DOCUMENT}
@@ -497,44 +551,71 @@ export const ViewEditParticipant = ({
                 />
               )}
               <ParticipantField
-                label="Carte d'identité"
+                label={t("idCard")}
                 id="idCard"
                 form={form}
                 type={ValueTypes.DOCUMENT}
                 participantId={participant.user_id}
               />
               <ParticipantField
-                label="Certificat médical"
+                label={t("medicalCertificate")}
                 id="medicalCertificate"
                 form={form}
                 type={ValueTypes.DOCUMENT}
                 participantId={participant.user_id}
               />
-              <ParticipantField
-                label="Fiche de sécurité"
-                id="securityFile"
-                form={form}
-                type={ValueTypes.SECURITYFILE}
-                participantId={participant.user_id}
-              />
+              {isOwnFile && (
+                <ParticipantField
+                  label={t("securityFile")}
+                  id="securityFile"
+                  form={form}
+                  type={ValueTypes.SECURITYFILE}
+                  participantId={participant.user_id}
+                />
+              )}
               {participant.is_minor && (
                 <ParticipantField
-                  label="Autorisation parentale"
+                  label={t("parentAuthorization")}
                   id="parentAuthorization"
                   form={form}
                   type={ValueTypes.DOCUMENT}
                   participantId={participant.user_id}
                 />
               )}
+              {/* Scholarship is restricted to students: hidden for any other
+                  situation (the backend enforces the same rule). */}
+              {isStudentSituation && (
+                <ParticipantField
+                  label={t("isScholarship")}
+                  id="hasScholarship"
+                  form={form}
+                  type={ValueTypes.BOOLEAN}
+                />
+              )}
+              {isStudentSituation && form.watch("hasScholarship") && (
+                <>
+                  <ParticipantField
+                    label={t("scholarshipAttestation")}
+                    id="schoolAuthorization"
+                    form={form}
+                    type={ValueTypes.DOCUMENT}
+                    layer={1}
+                    participantId={participant.user_id}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    {t("scholarshipReductionNotice")}
+                  </p>
+                </>
+              )}
               <ParticipantField
-                label="Règlement du raid"
+                label={t("raidRules")}
                 id="raidRules"
                 form={form}
                 type={ValueTypes.DOCUMENT}
                 participantId={participant.user_id}
               />
               <ParticipantField
-                label="Attestation sur l'honneur"
+                label={t("honourAttestation")}
                 id="attestationHonour"
                 form={form}
                 type={ValueTypes.BOOLEAN}
@@ -543,58 +624,85 @@ export const ViewEditParticipant = ({
             </>
           ) : (
             <>
-              <ParticipantInfo label="Adresse" value={participant.address} />
               <ParticipantInfo
-                label="Taille de vélo"
+                label={t("address")}
+                value={participant.address}
+              />
+              <ParticipantInfo
+                label={t("bikeSize")}
                 value={participant.bike_size}
               />
               <ParticipantInfo
-                label="Taille de t-shirt"
+                label={t("tShirtSize")}
                 value={participant.t_shirt_size}
-                placeholder="Pas de Tshirt"
+                placeholder={t("noTShirt")}
               />
-              <ParticipantInfo
-                label="Régime alimentaire"
-                value={participant.diet}
-              />
+              <ParticipantInfo label={t("diet")} value={participant.diet} />
               {getSituation()}
               {["centrale", "otherschool"].includes(
                 getSituationLabel(participant.situation ?? undefined) ?? "",
               ) && (
                 <ParticipantInfo
-                  label="Carte étudiante"
+                  label={t("studentCard")}
                   value={participant.student_card}
                   participantId={participant.user_id}
                 />
               )}
               <ParticipantInfo
-                label="Carte d'identité"
+                label={t("idCard")}
                 value={participant.id_card}
                 participantId={participant.user_id}
               />
               <ParticipantInfo
-                label="Certificat médical"
+                label={t("medicalCertificate")}
                 value={participant.medical_certificate}
                 participantId={participant.user_id}
               />
-              <ParticipantInfo
-                label="Fiche de sécurité"
-                value={participant.security_file}
-              />
+              {isOwnFile ? (
+                <ParticipantInfo
+                  label={t("securityFile")}
+                  value={participant.security_file}
+                />
+              ) : (
+                <div className="grid p-2 grid-cols-6 items-center w-full">
+                  <span className="font-semibold text-left my-auto col-span-2">
+                    {t("securityFile")}
+                  </span>
+                  <div className="col-span-4 flex items-center justify-end gap-2 text-right">
+                    <LockKeyhole className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="text-muted-foreground">
+                      {t("teammateSecurityFileUnavailable")}
+                    </span>
+                  </div>
+                </div>
+              )}
               {participant.is_minor && (
                 <ParticipantInfo
-                  label="Autorisation parentale"
+                  label={t("parentAuthorization")}
                   value={participant.parent_authorization}
                   participantId={participant.user_id}
                 />
               )}
+              {isStudentSituation && (
+                <ParticipantInfo
+                  label={t("isScholarship")}
+                  value={participant.has_scholarship}
+                />
+              )}
+              {participant.has_scholarship && (
+                <ParticipantInfo
+                  label={t("scholarshipAttestation")}
+                  value={participant.school_authorization}
+                  participantId={participant.user_id}
+                />
+              )}
               <ParticipantInfo
-                label="Règlement du raid"
+                label={t("raidRules")}
                 value={participant.raid_rules}
                 participantId={participant.user_id}
               />
               <ParticipantInfo
-                label="Attestation sur l'honneur"
+                label={t("honourAttestation")}
                 value={participant.attestation_on_honour}
               />
             </>
@@ -612,7 +720,7 @@ export const ViewEditParticipant = ({
                   disabled={!form.formState.isDirty}
                 >
                   <HiCheck className="mr-2 h-4 w-4" />
-                  Enregistrer
+                  {t("save")}
                 </Button>
               )}
             </>

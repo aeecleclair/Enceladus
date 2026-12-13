@@ -54,7 +54,6 @@ export function DateRangePicker({
 
   React.useEffect(() => {
     if (startDate && endDate) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDateRange({ from: startDate, to: endDate });
     } else if (startDate) {
       setDateRange({ from: startDate, to: undefined });
@@ -111,11 +110,11 @@ export function DateRangePicker({
             selected={dateRange}
             onSelect={handleSelect}
             locale={fr}
-            fromDate={fromDate}
-            toDate={toDate}
+            startMonth={fromDate}
+            endMonth={toDate}
             captionLayout="dropdown"
             className="rounded-lg border-0 shadow-none"
-            initialFocus
+            autoFocus
           />
         </PopoverContent>
       </Popover>

@@ -2,27 +2,26 @@ import { useReportError } from "./useReportError";
 
 import { RaidParticipant, RaidParticipantUpdate } from "@/api";
 import {
-  getRaidParticipantsUserIdOptions,
-  getRaidParticipantsUserIdQueryKey,
+  getRaidParticipantsMeQueryKey,
   patchRaidParticipantsUserIdMutation,
   postRaidParticipantsMutation,
 } from "@/api/@tanstack/react-query.gen";
-import { getRaidParticipantsUserId } from "@/api/sdk.gen";
+import { getRaidParticipantsMe } from "@/api/sdk.gen";
 import { useAuth } from "@/app/authContext";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
 import { useToast } from "@/components/ui/use-toast";
 
 export const useMeParticipant = () => {
-  const { userId, isTokenExpired } = useAuth();
+  const { isTokenExpired } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const reportError = useReportError();
+  const t = useTranslations("raid.toast");
 
-  const participantsQueryKey = userId
-    ? getRaidParticipantsUserIdQueryKey({ path: { user_id: userId } })
-    : undefined;
+  const participantsQueryKey = getRaidParticipantsMeQueryKey({});
 
   const invalidate = () => {
     if (participantsQueryKey) {
@@ -35,23 +34,20 @@ export const useMeParticipant = () => {
     isLoading,
     isFetched,
     refetch,
-  } = useQuery({
-    ...getRaidParticipantsUserIdOptions({
-      path: { user_id: userId! },
-    }),
+  } = useQuery<RaidParticipant | null>({
+    queryKey: getRaidParticipantsMeQueryKey({}),
     // Treat 404 as "no participant yet" (null) instead of an error. Errored
     // queries bypass staleTime and refetch on every remount, which floods the
     // backend when many components observe this hook on first paint.
     queryFn: async ({ signal }) => {
-      const { data, error, response } = await getRaidParticipantsUserId({
-        path: { user_id: userId! },
+      const { data, error, response } = await getRaidParticipantsMe({
         signal,
       });
-      if (response?.status === 404) return null as unknown as RaidParticipant;
+      if (response?.status === 404) return null;
       if (error) throw error;
-      return (data ?? null) as unknown as RaidParticipant;
+      return data ?? null;
     },
-    enabled: userId !== null && !isTokenExpired(),
+    enabled: !isTokenExpired(),
     retry: 0,
   });
 
@@ -62,10 +58,10 @@ export const useMeParticipant = () => {
   } = useMutation({
     ...postRaidParticipantsMutation(),
     onSuccess: () => {
-      toast({ title: "Inscription créée" });
+      toast({ title: t("registrationCreated") });
       invalidate();
     },
-    onError: reportError("Erreur lors de la création du participant"),
+    onError: reportError(t("updateErrorTitle")),
   });
 
   const createParticipant = (callback: () => void) => {
@@ -81,10 +77,10 @@ export const useMeParticipant = () => {
   } = useMutation({
     ...patchRaidParticipantsUserIdMutation(),
     onSuccess: () => {
-      toast({ title: "Participant mis à jour" });
+      toast({ title: t("participantUpdated") });
       invalidate();
     },
-    onError: reportError("Erreur lors de la mise à jour du participant"),
+    onError: reportError(t("participantUpdateErrorTitle")),
   });
 
   const updateParticipant = (

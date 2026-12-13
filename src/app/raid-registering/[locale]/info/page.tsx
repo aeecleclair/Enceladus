@@ -7,6 +7,7 @@ import { useEdition } from "@/hooks/raid/useEdition";
 import { useInformation } from "@/hooks/raid/useInformation";
 import { formatDateRange, getDaysLeft } from "@/lib/dateFormat";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,9 @@ import {
 const InfoPage = () => {
   const { edition } = useEdition();
   const { information } = useInformation();
-  const { refetch, setDocumentId } = useDocument();
+  const { fetchDocument } = useDocument();
   const { toast } = useToast();
+  const tCommon = useTranslations("raid.common");
   const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
 
   const downloadDocument = async (
@@ -41,14 +43,12 @@ const InfoPage = () => {
     key: string,
   ) => {
     setLoadingDoc(key);
-    setDocumentId(documentId);
     try {
-      const response = await refetch();
-      const data = response.data as File | undefined;
+      const data = await fetchDocument(documentId);
       if (!data) {
         toast({
-          title: "Erreur",
-          description: "Impossible de télécharger le fichier",
+          title: tCommon("errorTitle"),
+          description: tCommon("downloadError"),
           variant: "destructive",
         });
         return;

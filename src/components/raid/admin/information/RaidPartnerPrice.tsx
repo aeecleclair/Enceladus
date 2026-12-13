@@ -5,7 +5,8 @@ import { LoadingButton } from "@/components/common/LoadingButton";
 import { usePrice } from "@/hooks/raid/usePrice";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -20,9 +21,9 @@ import {
 import { PriceInput } from "@/components/ui/priceInput";
 
 export const RaidPartnerPrice = () => {
-  const { price, updatePrice } = usePrice();
+  const { price, updatePrice, isUpdateLoading: isLoading } = usePrice();
   const [isEdit, setIsEdit] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const t = useTranslations("raid.admin.information");
 
   const formSchema = z.object({
     partner_price: z.number().positive(),
@@ -38,24 +39,29 @@ export const RaidPartnerPrice = () => {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsLoading(true);
     updatePrice(
       {
         ...price,
         partner_price: values.partner_price * 100,
       },
       () => {
-        setIsLoading(false);
         setIsEdit(false);
         form.reset({ partner_price: values.partner_price });
       },
     );
   }
 
+  useEffect(() => {
+    if (price?.partner_price) {
+      form.reset({ partner_price: price.partner_price / 100 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [price?.partner_price]);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <CardLayout label="Tarif partenaire">
+        <CardLayout label={t("prices.partner")}>
           {isEdit ? (
             <>
               <FormField
@@ -84,10 +90,10 @@ export const RaidPartnerPrice = () => {
                   onClick={() => setIsEdit(false)}
                   type="button"
                 >
-                  Annuler
+                  {t("priceEditor.cancel")}
                 </Button>
                 <LoadingButton size="sm" type="submit" isLoading={isLoading}>
-                  Valider
+                  {t("priceEditor.validate")}
                 </LoadingButton>
               </div>
             </>
@@ -95,7 +101,7 @@ export const RaidPartnerPrice = () => {
             <>
               <InfoValue
                 isEmpty={!price?.partner_price}
-                placeholder="Prix non fixé"
+                placeholder={t("priceEditor.noPrice")}
                 value={
                   price?.partner_price
                     ? `${(price.partner_price / 100).toFixed(2)} €`
@@ -109,7 +115,7 @@ export const RaidPartnerPrice = () => {
                 type="button"
                 onClick={() => setIsEdit(true)}
               >
-                Modifier
+                {t("priceEditor.edit")}
               </Button>
             </>
           )}

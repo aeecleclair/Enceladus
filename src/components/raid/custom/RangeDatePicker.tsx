@@ -3,7 +3,7 @@
 import { formatDateRange } from "@/lib/dateFormat";
 import { cn } from "@/lib/utils";
 
-import * as React from "react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -28,6 +28,7 @@ export function RangeDatePicker({
   setDateRange,
   defaultDate,
 }: RangeDatePickerProps) {
+  const t = useTranslations("raid.common");
   const year = new Date().getFullYear();
   return (
     <Popover>
@@ -44,7 +45,7 @@ export function RangeDatePicker({
           {dateRange && dateRange.from && dateRange.to ? (
             formatDateRange(dateRange.from.toString(), dateRange.to.toString())
           ) : (
-            <span>Sélectionner une période</span>
+            <span>{t("selectPeriod")}</span>
           )}
         </Button>
       </PopoverTrigger>

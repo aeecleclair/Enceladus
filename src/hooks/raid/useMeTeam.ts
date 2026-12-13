@@ -1,32 +1,29 @@
 import { useMeParticipant } from "./useMeParticipant";
 import { useReportError } from "./useReportError";
 
-import { RaidTeam, RaidTeamBase, RaidTeamUpdate } from "@/api";
+import { RaidTeamBase, RaidTeamUpdate } from "@/api";
 import {
-  getRaidParticipantsUserIdTeamOptions,
-  getRaidParticipantsUserIdTeamQueryKey,
+  getRaidParticipantsMeTeamQueryKey,
   patchRaidTeamsTeamIdMutation,
   postRaidTeamsMutation,
 } from "@/api/@tanstack/react-query.gen";
-import { getRaidParticipantsUserIdTeam } from "@/api/sdk.gen";
+import { getRaidParticipantsMeTeam } from "@/api/sdk.gen";
 import { useAuth } from "@/app/authContext";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
 import { useToast } from "@/components/ui/use-toast";
 
 export const useMeTeam = () => {
-  const { userId, isTokenExpired } = useAuth();
+  const { isTokenExpired } = useAuth();
   const { toast } = useToast();
   const { me } = useMeParticipant();
   const queryClient = useQueryClient();
   const reportError = useReportError();
+  const t = useTranslations("raid.toast");
 
-  const queryKey = userId
-    ? getRaidParticipantsUserIdTeamQueryKey({
-        path: { user_id: userId },
-      })
-    : undefined;
+  const queryKey = getRaidParticipantsMeTeamQueryKey({});
 
   const invalidate = () => {
     if (queryKey) queryClient.invalidateQueries({ queryKey });
@@ -37,19 +34,16 @@ export const useMeTeam = () => {
     isLoading,
     refetch: refetchTeam,
   } = useQuery({
-    ...getRaidParticipantsUserIdTeamOptions({
-      path: { user_id: userId! },
-    }),
+    queryKey: getRaidParticipantsMeTeamQueryKey({}),
     queryFn: async ({ signal }) => {
-      const { data, error, response } = await getRaidParticipantsUserIdTeam({
-        path: { user_id: userId! },
+      const { data, error, response } = await getRaidParticipantsMeTeam({
         signal,
       });
-      if (response?.status === 404) return null as unknown as RaidTeam;
+      if (response?.status === 404) return null;
       if (error) throw error;
-      return (data ?? null) as unknown as RaidTeam;
+      return data ?? null;
     },
-    enabled: userId !== null && !isTokenExpired() && !!me,
+    enabled: !isTokenExpired() && !!me,
     retry: 0,
   });
 
@@ -60,10 +54,10 @@ export const useMeTeam = () => {
   } = useMutation({
     ...postRaidTeamsMutation(),
     onSuccess: () => {
-      toast({ title: "L'équipe a été créée avec succès" });
+      toast({ title: t("teamCreated") });
       invalidate();
     },
-    onError: reportError("Erreur lors de la création de l'équipe"),
+    onError: reportError(t("updateErrorTitle")),
   });
 
   const createTeam = (team: RaidTeamBase, callback: () => void) => {
@@ -77,7 +71,7 @@ export const useMeTeam = () => {
   } = useMutation({
     ...patchRaidTeamsTeamIdMutation(),
     onSettled: () => refetchTeam(),
-    onError: reportError("Erreur lors de la mise à jour de l'équipe"),
+    onError: reportError(t("updateErrorTitle")),
   });
 
   const updateTeam = (

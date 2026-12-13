@@ -5,7 +5,8 @@ import { LoadingButton } from "@/components/common/LoadingButton";
 import { usePrice } from "@/hooks/raid/usePrice";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -20,9 +21,9 @@ import {
 import { PriceInput } from "@/components/ui/priceInput";
 
 export const RaidExternalPrice = () => {
-  const { price, updatePrice } = usePrice();
+  const { price, updatePrice, isUpdateLoading: isLoading } = usePrice();
   const [isEdit, setIsEdit] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const t = useTranslations("raid.admin.information");
 
   const formSchema = z.object({
     external_price: z.number().positive(),
@@ -38,19 +39,24 @@ export const RaidExternalPrice = () => {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsLoading(true);
     updatePrice(
       {
         ...price,
         external_price: values.external_price * 100,
       },
       () => {
-        setIsLoading(false);
         setIsEdit(false);
         form.reset({ external_price: values.external_price });
       },
     );
   }
+
+  useEffect(() => {
+    if (price?.external_price) {
+      form.reset({ external_price: price.external_price / 100 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [price?.external_price]);
 
   function toggleEdit() {
     setIsEdit(!isEdit);
@@ -59,7 +65,7 @@ export const RaidExternalPrice = () => {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <CardLayout label="Tarif externe">
+        <CardLayout label={t("prices.external")}>
           {isEdit ? (
             <>
               <FormField
@@ -88,10 +94,10 @@ export const RaidExternalPrice = () => {
                   onClick={() => setIsEdit(false)}
                   type="button"
                 >
-                  Annuler
+                  {t("priceEditor.cancel")}
                 </Button>
                 <LoadingButton size="sm" type="submit" isLoading={isLoading}>
-                  Valider
+                  {t("priceEditor.validate")}
                 </LoadingButton>
               </div>
             </>
@@ -99,7 +105,7 @@ export const RaidExternalPrice = () => {
             <>
               <InfoValue
                 isEmpty={!price?.external_price}
-                placeholder="Prix non fixé"
+                placeholder={t("priceEditor.noPrice")}
                 value={
                   price?.external_price
                     ? `${(price.external_price / 100).toFixed(2)} €`
@@ -113,7 +119,7 @@ export const RaidExternalPrice = () => {
                 type="button"
                 onClick={toggleEdit}
               >
-                Modifier
+                {t("priceEditor.edit")}
               </Button>
             </>
           )}

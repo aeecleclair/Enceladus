@@ -39,8 +39,6 @@ export const EditionForm = ({
 
         <div className="space-y-2">
           <DateRangePicker
-            startDate={form.getValues("startDate")}
-            endDate={form.getValues("endDate")}
             onDateRangeChange={(startDate, endDate) => {
               if (startDate) {
                 form.setValue("startDate", startDate, { shouldValidate: true });
@@ -58,7 +56,7 @@ export const EditionForm = ({
             }}
             fromDate={now}
             toDate={
-              new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())
+              new Date(now.getFullYear() + 10, now.getMonth(), now.getDate())
             }
             label="Période de l'édition"
             id="dateRange"

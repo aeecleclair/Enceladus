@@ -63,15 +63,11 @@ const VolunteerRegisterPage = () => {
   }, [isTokenQueried, token, router]);
 
   useEffect(() => {
-    if (me) router.replace("/team");
-  }, [me, router]);
-
-  useEffect(() => {
     if (meVolunteer) router.replace("/volunteer");
   }, [meVolunteer, router]);
 
   const handleCreateVolunteer = () => {
-    if (me) {
+    if (me && me.status !== "cancelled") {
       toast({
         title: t("alreadyParticipantTitle"),
         description: t("alreadyParticipantDescription"),
@@ -93,7 +89,7 @@ const VolunteerRegisterPage = () => {
     );
   };
 
-  const hasExistingRole = !!me || !!meVolunteer;
+  const hasExistingRole = !!meVolunteer;
   const currentStep: RegisterStepId = identityConfirmed
     ? "confirm"
     : "identity";

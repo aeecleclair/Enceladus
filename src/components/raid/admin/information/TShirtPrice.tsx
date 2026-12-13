@@ -5,7 +5,8 @@ import { LoadingButton } from "@/components/common/LoadingButton";
 import { usePrice } from "@/hooks/raid/usePrice";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -20,9 +21,9 @@ import {
 import { PriceInput } from "@/components/ui/priceInput";
 
 export const TShirtPrice = () => {
-  const { price, updatePrice } = usePrice();
+  const { price, updatePrice, isUpdateLoading: isLoading } = usePrice();
   const [isEdit, setIsEdit] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const t = useTranslations("raid.admin.information");
 
   const formSchema = z.object({
     t_shirt_price: z.number().positive(),
@@ -38,14 +39,12 @@ export const TShirtPrice = () => {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsLoading(true);
     updatePrice(
       {
         ...price,
         t_shirt_price: values.t_shirt_price * 100,
       },
       () => {
-        setIsLoading(false);
         setIsEdit(false);
         form.reset({ t_shirt_price: values.t_shirt_price });
       },
@@ -56,10 +55,17 @@ export const TShirtPrice = () => {
     setIsEdit(!isEdit);
   }
 
+  useEffect(() => {
+    if (price?.t_shirt_price) {
+      form.reset({ t_shirt_price: price.t_shirt_price / 100 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [price?.t_shirt_price]);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <CardLayout label="Prix du T-shirt">
+        <CardLayout label={t("prices.tShirt")}>
           {isEdit ? (
             <>
               <FormField
@@ -88,10 +94,10 @@ export const TShirtPrice = () => {
                   onClick={() => setIsEdit(false)}
                   type="button"
                 >
-                  Annuler
+                  {t("priceEditor.cancel")}
                 </Button>
                 <LoadingButton size="sm" type="submit" isLoading={isLoading}>
-                  Valider
+                  {t("priceEditor.validate")}
                 </LoadingButton>
               </div>
             </>
@@ -99,7 +105,7 @@ export const TShirtPrice = () => {
             <>
               <InfoValue
                 isEmpty={!price?.t_shirt_price}
-                placeholder="Prix non fixé"
+                placeholder={t("priceEditor.noPrice")}
                 value={
                   price?.t_shirt_price
                     ? `${(price.t_shirt_price / 100).toFixed(2)} €`
@@ -113,7 +119,7 @@ export const TShirtPrice = () => {
                 type="button"
                 onClick={toggleEdit}
               >
-                Modifier
+                {t("priceEditor.edit")}
               </Button>
             </>
           )}

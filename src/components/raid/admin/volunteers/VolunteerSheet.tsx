@@ -22,6 +22,7 @@ import {
 
 import {
   Car,
+  CreditCard,
   HeartHandshake,
   Map as MapIcon,
   ShieldCheck,
@@ -80,6 +81,10 @@ export const VolunteerSheet = ({
           <div className="flex flex-wrap gap-2 pt-1">
             <Badge variant="outline" className={status.className}>
               {status.label}
+            </Badge>
+            <Badge variant="outline" className="gap-1">
+              <CreditCard className="h-3 w-3" />
+              {volunteer.payment ? ts("paymentOk") : ts("paymentPending")}
             </Badge>
             {volunteer.has_car && (
               <Badge variant="outline" className="gap-1">
@@ -152,6 +157,31 @@ export const VolunteerSheet = ({
                       : t("carNo")
                   }
                 />
+              </CardContent>
+            </Card>
+            <Card className="border-border/70 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-base">{ts("emergency")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {!volunteer.emergency_person_name ||
+                !volunteer.emergency_person_phone ? (
+                  <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300">
+                    {ts("emergencyMissing")}
+                  </p>
+                ) : (
+                  <>
+                    <ParticipantInfo
+                      label={ts("emergencyContact")}
+                      value={volunteer.emergency_person_name}
+                    />
+                    <ParticipantInfo
+                      label={ts("emergencyPhone")}
+                      value={volunteer.emergency_person_phone}
+                      isPhone
+                    />
+                  </>
+                )}
               </CardContent>
             </Card>
           </div>

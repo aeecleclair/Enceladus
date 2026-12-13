@@ -31,7 +31,6 @@ export const ParticipationCard = ({ form }: ParticipationCardProps) => {
             </div>
           )}
         />
-
         <StyledFormField
           form={form}
           id="is_pompom"
