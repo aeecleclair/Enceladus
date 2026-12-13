@@ -110,11 +110,11 @@ export function DateRangePicker({
             selected={dateRange}
             onSelect={handleSelect}
             locale={fr}
-            fromDate={fromDate}
-            toDate={toDate}
+            startMonth={fromDate}
+            endMonth={toDate}
             captionLayout="dropdown"
             className="rounded-lg border-0 shadow-none"
-            initialFocus
+            autoFocus
           />
         </PopoverContent>
       </Popover>
