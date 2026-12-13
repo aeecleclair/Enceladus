@@ -56,7 +56,7 @@ export const EditionForm = ({
             }}
             fromDate={now}
             toDate={
-              new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())
+              new Date(now.getFullYear() + 10, now.getMonth(), now.getDate())
             }
             label="Période de l'édition"
             id="dateRange"
