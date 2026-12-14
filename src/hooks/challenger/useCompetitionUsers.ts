@@ -10,7 +10,7 @@ import {
 import { useAuth } from "@/app/authContext";
 import { DetailedErrorType, ErrorType } from "@/lib/challenger/errorTyping";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useToast } from "@/components/ui/use-toast";
@@ -18,6 +18,25 @@ import { useToast } from "@/components/ui/use-toast";
 export const useCompetitionUsers = () => {
   const { isTokenExpired } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  /**
+   * Unregistering a participant releases their purchases: the product quotas
+   * and the purchase lists are computed by the API, so they have to be reread
+   * rather than recomputed client-side.
+   */
+  const invalidatePurchaseDerivedQueries = () => {
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => {
+        const id = (queryKey[0] as { _id?: string } | undefined)?._id;
+        return (
+          !!id &&
+          (id.startsWith("getCompetitionPurchases") ||
+            id.startsWith("getCompetitionProducts"))
+        );
+      },
+    });
+  };
 
   const {
     data: competitionUsers,
@@ -97,6 +116,7 @@ export const useCompetitionUsers = () => {
       ...deleteCompetitionUsersUserIdMutation(),
       onSuccess: () => {
         refetchCompetitionUsers();
+        invalidatePurchaseDerivedQueries();
         toast({
           title: "Participant supprimé",
           description: "Le participant a été supprimé avec succès.",
@@ -127,6 +147,7 @@ export const useCompetitionUsers = () => {
       ...patchCompetitionUsersUserIdCancelMutation(),
       onSuccess: () => {
         refetchCompetitionUsers();
+        invalidatePurchaseDerivedQueries();
         toast({
           title: "Participant désinscrit",
           description: "Le participant a été désinscrit avec succès.",
