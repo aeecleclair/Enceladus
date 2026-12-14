@@ -1,11 +1,12 @@
 import { SchoolProductQuotaBase } from "@/api";
 import {
+  deleteCompetitionSchoolsSchoolIdProductQuotasProductIdMutation,
   getCompetitionSchoolsSchoolIdProductQuotasOptions,
   patchCompetitionSchoolsSchoolIdProductQuotasProductIdMutation,
   postCompetitionSchoolsSchoolIdProductQuotasMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { useAuth } from "@/app/authContext";
-import { DetailedErrorType, ErrorType } from "@/lib/challenger/errorTyping";
+import { getApiErrorMessage } from "@/lib/challenger/errorTyping";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 
@@ -33,7 +34,7 @@ export const useSchoolsProductQuota = ({
     }),
     enabled: !isTokenExpired() && !!schoolId,
     retry: false,
-    queryHash: "getSchoolsProductQuota",
+    queryHash: `getSchoolsProductQuota-${schoolId}`,
   });
 
   const { mutate: mutateCreateQuota, isPending: isCreateLoading } = useMutation(
@@ -50,9 +51,7 @@ export const useSchoolsProductQuota = ({
         console.error(error);
         toast({
           title: "Erreur lors de l'ajout du quota",
-          description:
-            (error as unknown as ErrorType)?.stack?.body ||
-            (error as unknown as DetailedErrorType)?.stack?.detail,
+          description: getApiErrorMessage(error),
           variant: "destructive",
         });
       },
@@ -85,9 +84,7 @@ export const useSchoolsProductQuota = ({
         console.error(error);
         toast({
           title: "Erreur lors de la modification du quota",
-          description:
-            (error as unknown as ErrorType)?.stack?.body ||
-            (error as unknown as DetailedErrorType)?.stack?.detail,
+          description: getApiErrorMessage(error),
           variant: "destructive",
         });
       },
@@ -111,6 +108,39 @@ export const useSchoolsProductQuota = ({
     );
   };
 
+  const { mutate: mutateDeleteQuota, isPending: isDeleteLoading } = useMutation(
+    {
+      ...deleteCompetitionSchoolsSchoolIdProductQuotasProductIdMutation(),
+      onSuccess: () => {
+        refetchSchoolsProductQuota();
+        toast({
+          title: "Quota supprimé",
+          description: "Le quota a été supprimé avec succès.",
+        });
+      },
+      onError: (error) => {
+        console.error(error);
+        toast({
+          title: "Erreur lors de la suppression du quota",
+          description: getApiErrorMessage(error),
+          variant: "destructive",
+        });
+      },
+    },
+  );
+
+  const deleteQuota = (productId: string, callback: () => void) => {
+    return mutateDeleteQuota(
+      {
+        path: {
+          school_id: schoolId!,
+          product_id: productId,
+        },
+      },
+      { onSuccess: () => callback() },
+    );
+  };
+
   return {
     schoolsProductQuota,
     error,
@@ -119,5 +149,7 @@ export const useSchoolsProductQuota = ({
     createQuota,
     isUpdateLoading,
     updateQuota,
+    isDeleteLoading,
+    deleteQuota,
   };
 };

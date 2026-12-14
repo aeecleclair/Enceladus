@@ -5,7 +5,7 @@ import {
   postCompetitionEditionsMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { useAuth } from "@/app/authContext";
-import { DetailedErrorType, ErrorType } from "@/lib/challenger/errorTyping";
+import { getApiErrorMessage } from "@/lib/challenger/errorTyping";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 
@@ -38,10 +38,7 @@ export const useEdition = () => {
         console.error(error);
         toast({
           title: "Erreur lors de la création de l'édition",
-          description:
-            (error as unknown as ErrorType)?.stack?.body ||
-            (error as unknown as DetailedErrorType)?.stack?.detail ||
-            "Une erreur est survenue, veuillez réessayer.",
+          description: getApiErrorMessage(error),
           variant: "destructive",
         });
       },
@@ -77,10 +74,7 @@ export const useEdition = () => {
         console.error(error);
         toast({
           title: "Erreur lors de l'ouverture de l'inscription",
-          description:
-            (error as unknown as ErrorType)?.stack?.body ||
-            (error as unknown as DetailedErrorType)?.stack?.detail ||
-            "Erreur inconnue.",
+          description: getApiErrorMessage(error, "Erreur inconnue."),
           variant: "destructive",
         });
       },
@@ -119,10 +113,7 @@ export const useEdition = () => {
       console.error(error);
       toast({
         title: "Erreur lors de la fermeture de l'inscription",
-        description:
-          (error as unknown as ErrorType)?.stack?.body ||
-          (error as unknown as DetailedErrorType)?.stack?.detail ||
-          "Erreur inconnue.",
+        description: getApiErrorMessage(error, "Erreur inconnue."),
         variant: "destructive",
       });
     },

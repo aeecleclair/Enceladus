@@ -1,6 +1,7 @@
 "use client";
 
 import { ParticipantDataTable } from "@/components/challenger/admin/license/ParticipantDataTable";
+import { useAllSchoolsParticipants } from "@/hooks/challenger/useAllSchoolsParticipants";
 import { useLicense } from "@/hooks/challenger/useLicense";
 import { useSchoolParticipants } from "@/hooks/challenger/useSchoolParticipants";
 import { useSportSchools } from "@/hooks/challenger/useSportSchools";
@@ -10,7 +11,7 @@ import { useRouter } from "@/i18n/navigation";
 import { formatSchoolName } from "@/lib/challenger/schoolFormatting";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,10 +29,6 @@ const Dashboard = () => {
 
   const effectiveSchoolId = schoolId || userSchoolId || null;
 
-  const [participantsCount, setParticipantsCount] = useState<
-    Record<string, number>
-  >({});
-
   useEffect(() => {
     if (!schoolId && userSchoolId) {
       router.replace(`/admin/license?school_id=${userSchoolId}`);
@@ -41,20 +38,14 @@ const Dashboard = () => {
   const { schoolParticipants, refetchParticipantSchools } =
     useSchoolParticipants({ schoolId: effectiveSchoolId });
 
-  useEffect(() => {
-    if (!effectiveSchoolId || !schoolParticipants) return;
+  const schoolIds = useMemo(
+    () => sportSchools?.map((school) => school.school_id) ?? [],
+    [sportSchools],
+  );
 
-    const isDataForCurrentSchool = schoolParticipants.every(
-      (p) => p.school_id === effectiveSchoolId,
-    );
-    if (!isDataForCurrentSchool) return;
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setParticipantsCount((prev) => ({
-      ...prev,
-      [effectiveSchoolId]: schoolParticipants.length,
-    }));
-  }, [schoolParticipants, effectiveSchoolId]);
+  const { participantsBySchool } = useAllSchoolsParticipants({
+    schoolIds,
+  });
 
   const participants = useMemo(() => {
     return schoolParticipants?.map((participant) => ({
@@ -77,6 +68,20 @@ const Dashboard = () => {
     });
   };
 
+  useEffect(() => {
+    if (!schoolId && userSchoolId) {
+      router.replace(`/admin/license?school_id=${userSchoolId}`);
+    }
+  }, [schoolId, userSchoolId, router]);
+
+  if (!effectiveSchoolId) {
+    return (
+      <div className="flex items-center justify-center h-full mt-10">
+        <p className="text-gray-500">Aucune école associée à votre compte</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -86,32 +91,36 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {sportSchools && sportSchools.length > 0 && effectiveSchoolId ? (
+      {sportSchools && sportSchools.length > 0 ? (
         <Tabs
           value={effectiveSchoolId}
+          onValueChange={(value) => {
+            router.push(`/admin/license?school_id=${value}`);
+          }}
           className="w-full"
-          onValueChange={(value) =>
-            router.push(`/admin/license?school_id=${value}`)
-          }
         >
           <TabsList className="flex w-full overflow-x-auto justify-start mb-6 h-auto gap-2">
-            {sportSchools.map((school) => (
-              <TabsTrigger
-                key={school.school_id}
-                value={school.school_id}
-                className="relative"
-              >
-                <div className="flex items-center gap-2">
-                  {formatSchoolName(school.school.name)}
-                  <Badge variant="secondary" className="text-xs">
-                    {participantsCount[school.school_id] ?? 0}
-                  </Badge>
-                </div>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+            {sportSchools.map((school) => {
+              const schoolParticipantsCount =
+                participantsBySchool[school.school_id]?.length;
 
-          <TabsContent value={effectiveSchoolId}>
+              return (
+                <TabsTrigger
+                  key={school.school_id}
+                  value={school.school_id}
+                  className="relative"
+                >
+                  <div className="flex items-center gap-2">
+                    {formatSchoolName(school.school.name)}
+                    <Badge variant={"secondary"} className="text-xs">
+                      {schoolParticipantsCount ?? "…"}
+                    </Badge>
+                  </div>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+          <TabsContent key={effectiveSchoolId} value={effectiveSchoolId}>
             {participants ? (
               <div className="overflow-y-auto">
                 <ParticipantDataTable
