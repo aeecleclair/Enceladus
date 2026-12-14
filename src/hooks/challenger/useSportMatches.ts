@@ -12,8 +12,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { useToast } from "@/components/ui/use-toast";
 
-$;
-
 interface UseSportMatchesProps {
   sportId?: string;
 }
