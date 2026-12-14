@@ -8,7 +8,7 @@ import {
   patchCompetitionUsersUserIdValidateMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { useAuth } from "@/app/authContext";
-import { DetailedErrorType, ErrorType } from "@/lib/challenger/errorTyping";
+import { getApiErrorMessage } from "@/lib/challenger/errorTyping";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -63,10 +63,7 @@ export const useCompetitionUsers = () => {
       console.error(error);
       toast({
         title: "Erreur lors de la mise à jour",
-        description:
-          (error as unknown as ErrorType)?.stack?.body ||
-          (error as unknown as DetailedErrorType)?.stack?.detail ||
-          "Une erreur est survenue, veuillez réessayer.",
+        description: getApiErrorMessage(error),
         variant: "destructive",
       });
     },
@@ -95,10 +92,7 @@ export const useCompetitionUsers = () => {
       console.error(error);
       toast({
         title: "Erreur lors de la mise à jour",
-        description:
-          (error as unknown as ErrorType)?.stack?.body ||
-          (error as unknown as DetailedErrorType)?.stack?.detail ||
-          "Une erreur est survenue, veuillez réessayer.",
+        description: getApiErrorMessage(error),
         variant: "destructive",
       });
     },
@@ -126,10 +120,7 @@ export const useCompetitionUsers = () => {
         console.error(error);
         toast({
           title: "Erreur lors de la suppression",
-          description:
-            (error as unknown as ErrorType)?.stack?.body ||
-            (error as unknown as DetailedErrorType)?.stack?.detail ||
-            "Une erreur est survenue, veuillez réessayer.",
+          description: getApiErrorMessage(error),
           variant: "destructive",
         });
       },
@@ -157,10 +148,7 @@ export const useCompetitionUsers = () => {
         console.error(error);
         toast({
           title: "Erreur lors de la désinscription",
-          description:
-            (error as unknown as ErrorType)?.stack?.body ||
-            (error as unknown as DetailedErrorType)?.stack?.detail ||
-            "Une erreur est survenue, veuillez réessayer.",
+          description: getApiErrorMessage(error),
           variant: "destructive",
         });
       },
@@ -187,10 +175,7 @@ export const useCompetitionUsers = () => {
         console.error(error);
         toast({
           title: "Erreur lors de la mise à jour",
-          description:
-            (error as unknown as ErrorType)?.stack?.body ||
-            (error as unknown as DetailedErrorType)?.stack?.detail ||
-            "Une erreur est survenue, veuillez réessayer.",
+          description: getApiErrorMessage(error),
           variant: "destructive",
         });
       },
